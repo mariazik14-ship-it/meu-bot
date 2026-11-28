@@ -1,33 +1,14 @@
-const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
-const qrcode = require('qrcode-terminal');
-const fs = require('fs');
-const { exec } = require('child_process');
+const TelegramBot = require('node-telegram-bot-api');
+const bot = new TelegramBot(process.env.BOT_TOKEN, { polling: true });
 
-const client = new Client({
-    authStrategy: new LocalAuth(),
-    puppeteer: { args: ['--no-sandbox'] }
+bot.onText(/\/start/, (msg) => {
+  bot.sendMessage(msg.chat.id, 'Oi! Eu sou seu bot! Manda uma foto que eu viro figurinha!');
 });
 
-client.on('qr', qr => {
-    qrcode.generate(qr, { small: true });
+bot.on('photo', async (msg) => {
+  bot.sendMessage(msg.chat.id, 'Recebi! Fazendo sua figurinha...');
+  const fileId = msg.photo[msg.photo.length - 1].file_id;
+  await bot.sendSticker(msg.chat.id, fileId);
 });
 
-client.on('ready', () => {
-    console.log('Bot pronto! Manda vídeo + .s');
-});
-
-client.on('message', async msg => {
-    // Se a pessoa mandar .s junto com vídeo
-    if (msg.body === '.s' && msg.hasMedia) {
-        const media = await msg.downloadMedia();
-        fs.writeFileSync('video.mp4', media.data, 'base64');
-
-        // Converte vídeo pra figurinha animada
-        exec('ffmpeg -i video.mp4 -vf "scale=512:512:force_original_aspect_ratio=decrease,fps=15,pad=512:512:-1:-1:color=white@0.0,split[a][b];[a]palettegen=reserve_transparent=on:transparency_color=ffffff[p];[b][p]paletteuse" -loop 0 sticker.webp', async () => {
-            const sticker = MessageMedia.fromFilePath('sticker.webp');
-            await msg.reply(sticker, undefined, { sendMediaAsSticker: true });
-        });
-    }
-});
-
-client.initialize();
+console.log('BOT DE TELEGRAM LIGADO!');
